@@ -1,0 +1,21 @@
+name: Integration checks
+on: [push, pull_request]
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose up --build -d --wait
+      - name: Check telemetry and retention
+        run: docker compose exec -T api python smoke_test.py
+      - name: Check migration and reconciliation
+        run: |
+          docker compose exec -T api python migration_demo.py
+          docker compose exec -T api python migration_demo.py
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
